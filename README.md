@@ -1,0 +1,2 @@
+# MIRS2601_ROS2-module_LLM-text-reader
+LLMから出力されたテキストを合成音声で読むためのROS2用モジュール
