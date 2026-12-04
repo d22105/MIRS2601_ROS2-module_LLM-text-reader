@@ -10,17 +10,36 @@ def create_engine(rate: int = 180, volume: float = 1.0) -> Engine:
     engine.setProperty("rate", rate)
     engine.setProperty("volume", volume)
 
-    for voice in engine.getProperty("voices"):
-        voice_details = f"{voice.name} {voice.id}".lower()
-        languages = " ".join(
-            language.decode("utf-8", errors="ignore")
-            if isinstance(language, bytes)
-            else str(language)
-            for language in getattr(voice, "languages", [])
-        ).lower()
-        if "japanese" in voice_details or "ja" in voice_details or "ja" in languages:
-            engine.setProperty("voice", voice.id)
-            break
+    voices = engine.getProperty("voices")
+    japanese_voice = next((voice for voice in voices if voice.id.lower() == "jpx/ja"), None)
+    if japanese_voice is None:
+        for voice in voices:
+            languages = [
+                (
+                    language.decode("utf-8", errors="ignore")
+                    if isinstance(language, bytes)
+                    else str(language)
+                ).lstrip("".join(chr(codepoint) for codepoint in range(32)))
+                for language in getattr(voice, "languages", [])
+            ]
+            if any(
+                language.replace("_", "-").lower().split("-", maxsplit=1)[0] == "ja"
+                for language in languages
+            ):
+                japanese_voice = voice
+                break
+    if japanese_voice is None:
+        japanese_voice = next(
+            (voice for voice in voices if "japanese" in voice.name.lower()),
+            None,
+        )
+    if japanese_voice is None:
+        raise RuntimeError(
+            "No Japanese text-to-speech voice is installed. "
+            "Install the eSpeak NG Japanese voice data or a Japanese system voice."
+        )
+
+    engine.setProperty("voice", japanese_voice.id)
 
     return engine
 

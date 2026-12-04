@@ -10,6 +10,7 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>python3-venv</exec_depend>
   <exec_depend>espeak-ng</exec_depend>
+  <exec_depend>espeak-ng-data</exec_depend>
   <exec_depend>alsa-utils</exec_depend>
   <exec_depend>libasound2-plugins</exec_depend>
   <exec_depend>launch</exec_depend>

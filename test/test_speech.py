@@ -1,6 +1,19 @@
 import pytest
 
-from llm_text_reader.speech import extract_text, read_text_file, speak_text
+from llm_text_reader import speech
+from llm_text_reader.speech import create_engine, extract_text, read_text_file, speak_text
+
+
+class FakeTtsEngine:
+    def __init__(self, voices) -> None:
+        self.voices = voices
+        self.properties: dict[str, object] = {}
+
+    def setProperty(self, name: str, value: object) -> None:
+        self.properties[name] = value
+
+    def getProperty(self, name: str):
+        return self.voices if name == "voices" else self.properties[name]
 
 
 def test_extract_text_from_json_content() -> None:
@@ -48,3 +61,41 @@ def test_speak_text_uses_engine_and_ignores_blank_text() -> None:
 
     assert engine.spoken == ["読み上げ"]
     assert engine.run_count == 1
+
+
+def test_create_engine_prefers_japanese_espeak_voice(monkeypatch) -> None:
+    voices = [
+        type("Voice", (), {"id": "mb/mb-jp1", "name": "Japanese MBROLA", "languages": ["ja"]})(),
+        type("Voice", (), {"id": "jpx/ja", "name": "Japanese", "languages": ["ja"]})(),
+    ]
+    engine = FakeTtsEngine(voices)
+    monkeypatch.setattr(speech.pyttsx3, "init", lambda: engine)
+
+    assert create_engine() is engine
+    assert engine.properties["voice"] == "jpx/ja"
+
+
+def test_create_engine_recognizes_japanese_voice_tag(monkeypatch) -> None:
+    voice = type(
+        "Voice",
+        (),
+        {"id": "haruka", "name": "Haruka", "languages": [b"\x05ja-JP"]},
+    )()
+    engine = FakeTtsEngine([voice])
+    monkeypatch.setattr(speech.pyttsx3, "init", lambda: engine)
+
+    create_engine()
+
+    assert engine.properties["voice"] == "haruka"
+
+
+def test_create_engine_requires_a_japanese_voice(monkeypatch) -> None:
+    english_voice = type(
+        "Voice",
+        (),
+        {"id": "en", "name": "English", "languages": ["en-US"]},
+    )()
+    monkeypatch.setattr(speech.pyttsx3, "init", lambda: FakeTtsEngine([english_voice]))
+
+    with pytest.raises(RuntimeError, match="No Japanese text-to-speech voice"):
+        create_engine()

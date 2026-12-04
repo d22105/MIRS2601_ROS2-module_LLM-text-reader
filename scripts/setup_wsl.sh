@@ -19,6 +19,9 @@ fi
 if ! command -v espeak-ng >/dev/null 2>&1; then
     missing_system_packages+=(espeak-ng)
 fi
+if ! dpkg-query -W -f='${db:Status-Status}' espeak-ng-data 2>/dev/null | grep -qx installed; then
+    missing_system_packages+=(espeak-ng-data)
+fi
 if ! command -v aplay >/dev/null 2>&1; then
     missing_system_packages+=(alsa-utils)
 fi
@@ -33,6 +36,11 @@ fi
 if ! command -v colcon >/dev/null 2>&1; then
     sudo apt update
     sudo apt install -y python3-colcon-common-extensions
+fi
+
+if ! espeak-ng --voices=ja | grep -q 'jpx/ja'; then
+    echo "The eSpeak NG Japanese voice (jpx/ja) is unavailable. Install espeak-ng-data." >&2
+    exit 1
 fi
 
 if [[ ! -x .venv-ros2/bin/python ]]; then

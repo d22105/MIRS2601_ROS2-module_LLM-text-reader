@@ -37,6 +37,7 @@ def main(args: list[str] | None = None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        node.engine.stop()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
