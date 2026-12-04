@@ -47,7 +47,10 @@ if [[ ! -x .venv-ros2/bin/python ]]; then
     python3 -m venv --system-site-packages .venv-ros2
 fi
 .venv-ros2/bin/python -m pip install -r requirements.txt
-.venv-ros2/bin/python -c "import pyttsx3; from websockets.sync.client import connect"
+.venv-ros2/bin/python -c "import pyttsx3; import pykakasi; from websockets.sync.client import connect"
+
+# ament_python's symlink_data fails when links from a previous build still exist.
+rm -rf build/llm_text_reader install/llm_text_reader
 colcon build --symlink-install
 
 echo

@@ -1,8 +1,13 @@
 import json
+import unicodedata
 from pathlib import Path
 
 import pyttsx3
 from pyttsx3.engine import Engine
+from pykakasi import kakasi
+
+
+_japanese_text_converter = kakasi()
 
 
 def create_engine(rate: int = 180, volume: float = 1.0) -> Engine:
@@ -45,8 +50,11 @@ def create_engine(rate: int = 180, volume: float = 1.0) -> Engine:
 
 
 def speak_text(engine: Engine, text: str) -> None:
-    text = text.strip()
+    text = unicodedata.normalize("NFC", text.strip())
     if text:
+        text = "".join(
+            segment["hira"] for segment in _japanese_text_converter.convert(text)
+        )
         engine.say(text)
         engine.runAndWait()
 

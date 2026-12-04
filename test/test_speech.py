@@ -59,8 +59,25 @@ def test_speak_text_uses_engine_and_ignores_blank_text() -> None:
     speak_text(engine, "  読み上げ  ")
     speak_text(engine, "   ")
 
-    assert engine.spoken == ["読み上げ"]
+    assert engine.spoken == ["よみあげ"]
     assert engine.run_count == 1
+
+
+def test_speak_text_converts_japanese_text_to_hiragana() -> None:
+    class FakeEngine:
+        def __init__(self) -> None:
+            self.spoken: list[str] = []
+
+        def say(self, text: str) -> None:
+            self.spoken.append(text)
+
+        def runAndWait(self) -> None:
+            pass
+
+    engine = FakeEngine()
+    speak_text(engine, "漢字とカタカナ、か\u3099は\u309a")
+
+    assert engine.spoken == ["かんじとかたかな、がぱ"]
 
 
 def test_create_engine_prefers_japanese_espeak_voice(monkeypatch) -> None:
