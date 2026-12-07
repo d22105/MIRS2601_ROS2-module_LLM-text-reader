@@ -9,7 +9,12 @@ class TTSNode(Node):
     def __init__(self) -> None:
         super().__init__("tts_node")
         self.declare_parameter("topic", "llm_output")
-        self.engine = create_engine()
+        self.declare_parameter("voicevox_url", "http://127.0.0.1:50021")
+        self.declare_parameter("speaker_id", 3)
+        self.engine = create_engine(
+            api_url=self.get_parameter("voicevox_url").value,
+            speaker_id=self.get_parameter("speaker_id").value,
+        )
         topic = self.get_parameter("topic").value
         self.subscription = self.create_subscription(
             String,
@@ -37,7 +42,6 @@ def main(args: list[str] | None = None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        node.engine.stop()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

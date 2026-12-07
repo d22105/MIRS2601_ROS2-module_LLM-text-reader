@@ -16,12 +16,6 @@ missing_system_packages=()
 if ! dpkg-query -W -f='${db:Status-Status}' python3-venv 2>/dev/null | grep -qx installed; then
     missing_system_packages+=(python3-venv)
 fi
-if ! command -v espeak-ng >/dev/null 2>&1; then
-    missing_system_packages+=(espeak-ng)
-fi
-if ! dpkg-query -W -f='${db:Status-Status}' espeak-ng-data 2>/dev/null | grep -qx installed; then
-    missing_system_packages+=(espeak-ng-data)
-fi
 if ! command -v aplay >/dev/null 2>&1; then
     missing_system_packages+=(alsa-utils)
 fi
@@ -38,16 +32,12 @@ if ! command -v colcon >/dev/null 2>&1; then
     sudo apt install -y python3-colcon-common-extensions
 fi
 
-if ! espeak-ng --voices=ja | grep -q 'jpx/ja'; then
-    echo "The eSpeak NG Japanese voice (jpx/ja) is unavailable. Install espeak-ng-data." >&2
-    exit 1
-fi
-
 if [[ ! -x .venv-ros2/bin/python ]]; then
     python3 -m venv --system-site-packages .venv-ros2
 fi
+.venv-ros2/bin/python -m pip uninstall -y pyttsx3 pykakasi jaconv
 .venv-ros2/bin/python -m pip install -r requirements.txt
-.venv-ros2/bin/python -c "import pyttsx3; import pykakasi; from websockets.sync.client import connect"
+.venv-ros2/bin/python -c "from websockets.sync.client import connect"
 
 # ament_python's symlink_data fails when links from a previous build still exist.
 rm -rf build/llm_text_reader install/llm_text_reader

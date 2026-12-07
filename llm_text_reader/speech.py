@@ -1,62 +1,85 @@
 import json
+import subprocess
 import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-import pyttsx3
-from pyttsx3.engine import Engine
-from pykakasi import kakasi
 
+class VoicevoxEngine:
+    def __init__(
+        self,
+        api_url: str = "http://127.0.0.1:50021",
+        speaker_id: int = 3,
+        rate: int = 180,
+        volume: float = 1.0,
+    ) -> None:
+        self.api_url = api_url.rstrip("/")
+        self.speaker_id = speaker_id
+        self.rate = rate
+        self.volume = volume
 
-_japanese_text_converter = kakasi()
-
-
-def create_engine(rate: int = 180, volume: float = 1.0) -> Engine:
-    engine = pyttsx3.init()
-    engine.setProperty("rate", rate)
-    engine.setProperty("volume", volume)
-
-    voices = engine.getProperty("voices")
-    japanese_voice = next((voice for voice in voices if voice.id.lower() == "jpx/ja"), None)
-    if japanese_voice is None:
-        for voice in voices:
-            languages = [
-                (
-                    language.decode("utf-8", errors="ignore")
-                    if isinstance(language, bytes)
-                    else str(language)
-                ).lstrip("".join(chr(codepoint) for codepoint in range(32)))
-                for language in getattr(voice, "languages", [])
-            ]
-            if any(
-                language.replace("_", "-").lower().split("-", maxsplit=1)[0] == "ja"
-                for language in languages
-            ):
-                japanese_voice = voice
-                break
-    if japanese_voice is None:
-        japanese_voice = next(
-            (voice for voice in voices if "japanese" in voice.name.lower()),
-            None,
+    def speak(self, text: str) -> None:
+        parameters = urllib.parse.urlencode(
+            {"text": text, "speaker": self.speaker_id}
         )
-    if japanese_voice is None:
-        raise RuntimeError(
-            "No Japanese text-to-speech voice is installed. "
-            "Install the eSpeak NG Japanese voice data or a Japanese system voice."
+        query_url = f"{self.api_url}/audio_query?{parameters}"
+        query_request = urllib.request.Request(query_url, data=b"", method="POST")
+        query = self._request_json(query_request)
+        query["speedScale"] = self.rate / 180
+        query["volumeScale"] = self.volume
+
+        speaker = urllib.parse.urlencode({"speaker": self.speaker_id})
+        synthesis_request = urllib.request.Request(
+            f"{self.api_url}/synthesis?{speaker}",
+            data=json.dumps(query).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
+        audio = self._request_bytes(synthesis_request)
+        try:
+            subprocess.run(["aplay", "-q", "-"], input=audio, check=True)
+        except subprocess.CalledProcessError as error:
+            raise RuntimeError(f"Unable to play VOICEVOX audio: {error}") from error
 
-    engine.setProperty("voice", japanese_voice.id)
+    @staticmethod
+    def _request_json(request: urllib.request.Request) -> dict:
+        return json.loads(VoicevoxEngine._request_bytes(request))
 
-    return engine
+    @staticmethod
+    def _request_bytes(request: urllib.request.Request) -> bytes:
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read()
+        except (urllib.error.URLError, TimeoutError) as error:
+            request_url = urllib.parse.urlsplit(request.full_url)
+            safe_url = urllib.parse.urlunsplit(
+                (request_url.scheme, request_url.netloc, request_url.path, "", "")
+            )
+            raise RuntimeError(
+                f"VOICEVOX API request failed at {safe_url}: {error}"
+            ) from error
 
 
-def speak_text(engine: Engine, text: str) -> None:
+def create_engine(
+    rate: int = 180,
+    volume: float = 1.0,
+    api_url: str = "http://127.0.0.1:50021",
+    speaker_id: int = 3,
+) -> VoicevoxEngine:
+    return VoicevoxEngine(
+        api_url=api_url,
+        speaker_id=speaker_id,
+        rate=rate,
+        volume=volume,
+    )
+
+
+def speak_text(engine: VoicevoxEngine, text: str) -> None:
     text = unicodedata.normalize("NFC", text.strip())
     if text:
-        text = "".join(
-            segment["hira"] for segment in _japanese_text_converter.convert(text)
-        )
-        engine.say(text)
-        engine.runAndWait()
+        engine.speak(text)
 
 
 def extract_text(payload: str) -> str | None:
