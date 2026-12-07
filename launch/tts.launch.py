@@ -3,6 +3,8 @@ from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
+from llm_text_reader.speech import DEFAULT_API_URL
+
 
 def generate_launch_description() -> LaunchDescription:
     topic = LaunchConfiguration("topic")
@@ -13,9 +15,9 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("topic", default_value="llm_output"),
             DeclareLaunchArgument(
                 "voicevox_url",
-                default_value="http://127.0.0.1:50021",
+                default_value=DEFAULT_API_URL,
             ),
-            DeclareLaunchArgument("speaker_id", default_value="3"),
+            DeclareLaunchArgument("speaker_id", default_value="-1"),
             Node(
                 package="llm_text_reader",
                 executable="tts-node",
