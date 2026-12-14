@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-set -eo pipefail
+if [ -z "${BASH_VERSION:-}" ]; then
+    exec bash "$0" "$@"
+fi
+
+set -euo pipefail
 
 if [[ ! -r /etc/os-release ]]; then
     echo "Unable to identify the operating system; Ubuntu 24.04 is required." >&2
